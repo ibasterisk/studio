@@ -6,6 +6,8 @@
 
 Spojte viac skladieb do jedného súboru MP3, WAV alebo FLAC. Pred spojením si môžete skladby vypočuť a zmeniť ich poradie.
 
+[![Audio Studio s tromi ukážkovými skladbami](images/studio-sk.png)](https://studio.ibasterisk.eu/)
+
 V hlavičke si vyberte **SK** alebo **EN**. Prehliadač si jazyk zapamätá. Pri prepnutí zostanú vybrané skladby, ich poradie a vlastný názov súboru zachované.
 
 ## Ako spojiť skladby
