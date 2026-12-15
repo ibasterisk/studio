@@ -8,9 +8,9 @@ Combine multiple tracks into one MP3, WAV or FLAC file. Preview and reorder trac
 
 ## How to merge tracks
 
-1. Choose 2 to 20 MP3, WAV, FLAC, AAC, OGG or M4A files, up to 99 MiB in total.
+1. Choose 2 to 50 MP3, WAV, FLAC, AAC, OGG or M4A files, up to 500 MiB in total.
 2. Check the list and playback order. If Studio rejected a file, the processing status explains why.
-3. Select an output format and enter a filename. The result can be up to 30 minutes long.
+3. Select an output format and enter a filename. The result can be up to 120 minutes long.
 4. Wait for Cloudflare Turnstile above **Spojiť skladby** (merge tracks). Complete the challenge if prompted. Click the button to merge your tracks and download the result.
 
 ## 🔐 Cloudflare Turnstile
@@ -22,6 +22,8 @@ Studio is public. Turnstile helps limit automated requests. Before merging, the 
 Open [Studio](https://studio.ibasterisk.eu/) and tap **Nainštalovať Studio** when the button appears. You can also use **⋮ → Add to Home screen → Install**. The app opens in its own window. Merging tracks still requires a server connection and.
 
 ## 🛠️ For administrators
+
+The container is limited to 2 GiB RAM and processes one job at a time. The server verifies Turnstile before upload and issues a single-use grant valid for 60 minutes. Set `client_max_body_size 501m;` and `proxy_read_timeout 1500s;` in the Nginx server block. One MiB is reserved for form data. Check any upstream proxy limits too. A two-hour WAV download can reach about 1.2 GiB.
 
 ### Deploy with Turnstile
 

@@ -8,9 +8,9 @@ Spojte viac skladieb do jedného súboru MP3, WAV alebo FLAC. Pred spojením si 
 
 ## Ako spojiť skladby
 
-1. Vyberte 2 až 20 súborov vo formáte MP3, WAV, FLAC, AAC, OGG alebo M4A. Spolu môžu mať najviac 99 MiB.
+1. Vyberte 2 až 50 súborov vo formáte MP3, WAV, FLAC, AAC, OGG alebo M4A. Spolu môžu mať najviac 500 MiB.
 2. Skontrolujte zoznam a poradie. Ak Studio niektorý súbor odmietlo, v stave spracovania nájdete dôvod.
-3. Vyberte výstupný formát a zadajte názov súboru. Výsledok môže trvať najviac 30 minút.
+3. Vyberte výstupný formát a zadajte názov súboru. Výsledok môže trvať najviac 120 minút.
 4. Počkajte na overenie Cloudflare Turnstile nad tlačidlom **Spojiť skladby**. Ak sa zobrazí výzva, potvrďte ju. Kliknutím na tlačidlo spustíte spracovanie a po dokončení sa výsledok stiahne.
 
 ## 🔐 Cloudflare Turnstile
@@ -22,6 +22,8 @@ Studio je verejné. Turnstile pomáha obmedziť automatizované požiadavky. Ser
 Otvorte [Studio](https://studio.ibasterisk.eu/) a klepnite na **Nainštalovať Studio**, keď sa tlačidlo zobrazí. Môžete použiť aj ponuku **⋮ → Pridať na plochu → Inštalovať**. Aplikácia sa otvorí v samostatnom okne. Na spájanie skladieb aj po inštalácii potrebujete pripojenie k serveru.
 
 ## 🛠️ Pre správcu
+
+Kontajner má limit 2 GiB RAM a spracúva jednu úlohu naraz. Server overí Turnstile ešte pred nahrávaním a vydá jednorazové povolenie na 60 minút. Pre Nginx nastavte v bloku domény `client_max_body_size 501m;` a `proxy_read_timeout 1500s;`. Jeden MiB je rezerva na údaje formulára. Skontrolujte aj limity ďalších proxy serverov. Pri dvojhodinovom WAV môže mať výsledok približne 1,2 GiB.
 
 ### Nasadenie s Turnstile
 

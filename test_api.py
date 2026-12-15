@@ -106,10 +106,27 @@ def tests():
 
     print("PASS: HTTP_HEALTH")
 
-    status, _, _ = http("/api/capabilities")
+    status, body, _ = http("/api/capabilities")
     assert status == 200
 
+    caps = json.loads(body)
+    assert caps["max_tracks"] == 50 and caps["max_upload_mib"] == 500
+    assert caps["max_duration_seconds"] == 7200
     print("PASS: CAPABILITIES")
+
+    assert http("/api/prepare", b"")[0] == 403
+    status, body, _ = http("/api/prepare", b"", {"X-Turnstile-Token": "test-proof"})
+    assert status == 200
+    tracks = [(f"{i}.wav", tone()) for i in range(50)]
+    data, headers = multipart("mp3", tracks)
+    del headers["X-Turnstile-Token"]
+    headers["X-Upload-Ticket"] = json.loads(body)["ticket"]
+    assert http("/api/merge", data, headers)[0] == 200
+    wait_cleanup()
+    assert http("/api/merge", data, headers)[0] == 403
+    data, headers = multipart("mp3", tracks + tracks[:1])
+    assert http("/api/merge", data, headers)[0] in (400, 413)
+    print("PASS: 50_TRACKS_SINGLE_USE_AND_51_REJECTED")
 
     data, headers = multipart("mp3", [])
     status, _, _ = http("/api/merge", data, headers)

@@ -2,6 +2,8 @@ from pathlib import Path
 import subprocess
 
 
+MAX_TRACKS = 50
+
 SUPPORTED_FORMATS = {
     "mp3": ["-c:a", "libmp3lame"],
     "wav": ["-c:a", "pcm_s16le"],
@@ -17,8 +19,8 @@ def merge_audio(inputs, output, bitrate=320,
     inputs = [Path(p).resolve() for p in inputs]
     output = Path(output).resolve()
 
-    if not 2 <= len(inputs) <= 20:
-        raise ValueError("Select between 2 and 20 tracks")
+    if not 2 <= len(inputs) <= MAX_TRACKS:
+        raise ValueError(f"Select between 2 and {MAX_TRACKS} tracks")
 
     for path in inputs:
         if not path.is_file():
@@ -97,7 +99,7 @@ def merge_audio(inputs, output, bitrate=320,
         check=True,
         capture_output=True,
         text=True,
-        timeout=600,
+        timeout=1200,
     )
 
     if not output.is_file() or output.stat().st_size == 0:

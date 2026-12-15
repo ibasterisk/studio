@@ -339,11 +339,11 @@ footer {
     </div>
 
     <p class="muted">
-        Výstup: 44,1 kHz · Stereo · Max. 30 minút
+        Výstup: 44,1 kHz · Stereo · Max. 120 minút
     </p>
 
     <p class="muted">
-        Najviac 20 skladieb, spolu 99 MiB. Celá požiadavka môže mať 100 MiB.
+        Najviac 50 skladieb, spolu 500 MiB.
     </p>
 </section>
 
@@ -413,7 +413,7 @@ window.addEventListener("appinstalled", () => {
 
 const files = [];
 const allowed = /\.(mp3|wav|flac|aac|ogg|m4a)$/i;
-const maxBytes = 99 * 1024 * 1024;
+const maxBytes = 500 * 1024 * 1024;
 
 const secure =
     location.protocol === "https:" ||
@@ -548,7 +548,7 @@ function render() {
     $("tracks").replaceChildren();
 
     $("summary").textContent =
-        `${files.length}/20 skladieb · ` +
+        `${files.length}/50 skladieb · ` +
         `${(totalBytes() / 1048576).toFixed(2)} MiB`;
 
     files.forEach((file, index) => {
@@ -633,11 +633,11 @@ function render() {
 function rejectionReason(file, count, usedBytes) {
     if (!allowed.test(file.name)) return "nepodporovaná prípona";
     if (!file.size) return "prázdny súbor (0 B)";
-    if (count >= 20) return "už je vybraných 20 skladieb";
+    if (count >= 50) return "už je vybraných 50 skladieb";
     if (usedBytes + file.size > maxBytes) {
         const size = (file.size / 1048576).toFixed(2);
         const remaining = ((maxBytes - usedBytes) / 1048576).toFixed(2);
-        return "prekročený limit 99 MiB (skladba má " + size +
+        return "prekročený limit 500 MiB (skladba má " + size +
             " MiB, zostáva " + remaining + " MiB)";
     }
     return "";
@@ -725,7 +725,7 @@ function setBusy(value) {
     }
 }
 
-$("merge").addEventListener("click", () => {
+$("merge").addEventListener("click", async () => {
 
     if (busy || !secure || !verification || files.length < 2) return;
 
@@ -749,14 +749,32 @@ $("merge").addEventListener("click", () => {
     setBusy(true);
 
     $("progress").value = 0;
+    message("Overujem prístup pred nahrávaním…");
+    let ticket;
+    try {
+        const response = await fetch("/api/prepare", {
+            method: "POST",
+            headers: {"X-Turnstile-Token": verification},
+            signal: AbortSignal.timeout(15000)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ticket) {
+            failed(result.error || "Overenie zlyhalo. Skúste to znova.");
+            return;
+        }
+        ticket = result.ticket;
+    } catch {
+        failed("Overenie sa nepodarilo. Nahrávanie sa nespustilo.");
+        return;
+    }
     message("Nahrávam zvukové súbory...");
 
     const xhr = new XMLHttpRequest();
 
     xhr.open("POST", "/api/merge");
-    xhr.setRequestHeader("X-Turnstile-Token", verification);
+    xhr.setRequestHeader("X-Upload-Ticket", ticket);
     xhr.responseType = "blob";
-    xhr.timeout = 900000;
+    xhr.timeout = 5400000;
 
 
     xhr.upload.onprogress = event => {

@@ -4,6 +4,8 @@ from http.client import HTTPException
 from urllib.parse import urlencode
 from urllib.request import urlopen
 import math
+import secrets
+import time
 import shutil
 import subprocess
 import tempfile
@@ -11,19 +13,22 @@ import threading
 
 from pathlib import Path
 from flask import Flask, jsonify, request, send_file
-from audio_engine import merge_audio
+from audio_engine import MAX_TRACKS, merge_audio
 
 
 app = Flask(__name__)
 
+MAX_AUDIO_MIB = 500
+MAX_AUDIO_BYTES = MAX_AUDIO_MIB * 1024 * 1024
+
 app.config.update(
-    MAX_CONTENT_LENGTH=100 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=MAX_AUDIO_BYTES + 1024 * 1024,
     MAX_FORM_MEMORY_SIZE=256 * 1024,
-    MAX_FORM_PARTS=32,
+    MAX_FORM_PARTS=MAX_TRACKS + 3,
 )
 
 WORK_DIR = Path("/work")
-MAX_DURATION = 1800
+MAX_DURATION = 7200
 
 PROCESSING_LOCK = threading.Lock()
 
@@ -79,8 +84,8 @@ def capabilities():
         "input_formats": sorted(INPUT_FORMATS),
         "output_formats": sorted(OUTPUT_FORMATS),
         "bitrates": sorted(BITRATES),
-        "max_tracks": 20,
-        "max_upload_mib": 100,
+        "max_tracks": MAX_TRACKS,
+        "max_upload_mib": MAX_AUDIO_MIB,
         "max_duration_seconds": MAX_DURATION,
         "max_concurrent_jobs": 1,
     })
@@ -121,6 +126,34 @@ def verify_turnstile():
     return None
 
 
+# Waitress runs a single process. Consume each grant only once, after upload.
+tickets = {}
+ticket_lock = threading.Lock()
+
+
+@app.post("/api/prepare")
+def prepare():
+    if request.content_length:
+        return error("Unexpected request body", 400)
+    if PROCESSING_LOCK.locked():
+        return error("Studio práve spracúva inú úlohu. Skúste to o chvíľu.", 409)
+    rejection = verify_turnstile()
+    if rejection is not None:
+        return rejection
+    with ticket_lock:
+        now = time.monotonic()
+        for key in list(tickets):
+            if tickets[key] <= now:
+                del tickets[key]
+        if len(tickets) >= 128:
+            return error("Studio je zaneprázdnené. Skúste to neskôr.", 429)
+        ticket = secrets.token_urlsafe(32)
+        tickets[ticket] = now + 3600
+    response = jsonify(ticket=ticket)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.post("/api/merge")
 def merge():
 
@@ -132,7 +165,15 @@ def merge():
     ]:
         return error("Upload limit exceeded", 413)
 
-    rejection = verify_turnstile()
+    ticket = request.headers.get("X-Upload-Ticket")
+    if ticket is not None:
+        with ticket_lock:
+            expires = tickets.pop(ticket, 0)
+        if expires <= time.monotonic():
+            return error("Platnosť nahrávania vypršala. Skúste to znova.", 403)
+        rejection = None
+    else:
+        rejection = verify_turnstile()
     if rejection is not None:
         return rejection
 
@@ -154,8 +195,8 @@ def merge():
     try:
         files = request.files.getlist("files")
 
-        if not 2 <= len(files) <= 20:
-            return error("Select between 2 and 20 tracks")
+        if not 2 <= len(files) <= MAX_TRACKS:
+            return error(f"Vyberte 2 až {MAX_TRACKS} skladieb.")
 
         fmt = request.form.get(
             "format", "mp3"
@@ -182,6 +223,7 @@ def merge():
         inputs = []
         input_formats = []
 
+        total_bytes = 0
         for i, uploaded in enumerate(files):
 
             suffix = Path(
@@ -195,7 +237,11 @@ def merge():
 
             uploaded.save(path)
 
-            if path.stat().st_size == 0:
+            size = path.stat().st_size
+            total_bytes += size
+            if total_bytes > MAX_AUDIO_BYTES:
+                return error("Skladby spolu presahujú 500 MiB.", 413)
+            if size == 0:
                 return error("Empty audio file")
 
             inputs.append(path)
@@ -223,7 +269,7 @@ def merge():
             return error("Invalid output duration", 422)
 
         if duration > MAX_DURATION + 0.1:
-            return error("Maximum duration exceeded", 422)
+            return error("Výsledok presahuje 120 minút. Vyberte menej skladieb.", 422)
 
         response = send_file(
             output,

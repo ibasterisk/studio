@@ -24,4 +24,4 @@ USER 10001:10001
 
 EXPOSE 8000
 
-CMD ["waitress-serve", "--listen=0.0.0.0:8000", "--threads=4", "--connection-limit=12", "--channel-timeout=60", "--max-request-body-size=104857600", "app:app"]
+CMD ["waitress-serve", "--listen=0.0.0.0:8000", "--threads=4", "--connection-limit=12", "--channel-timeout=1500", "--max-request-body-size=525336576", "app:app"]
