@@ -14,7 +14,7 @@ SUPPORTED_BITRATES = {128, 192, 256, 320}
 
 
 def merge_audio(inputs, output, bitrate=320,
-                input_formats=None, max_duration=None):
+                input_formats=None, max_duration=None, progress_path=None):
 
     inputs = [Path(p).resolve() for p in inputs]
     output = Path(output).resolve()
@@ -45,6 +45,9 @@ def merge_audio(inputs, output, bitrate=320,
         "-n",
         "-filter_complex_threads", "1",
     ]
+
+    if progress_path is not None:
+        command.extend(["-nostats", "-progress", str(progress_path)])
 
     for index, path in enumerate(inputs):
         if input_formats is not None:

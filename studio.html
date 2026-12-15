@@ -384,6 +384,7 @@ footer {
 <section class="panel" style="margin-top:20px">
     <h2 data-en="04 · Processing status">04 · Stav spracovania</h2>
 
+    <div id="elapsed" class="muted" hidden></div>
     <progress id="progress" hidden max="100" value="0"></progress>
 
     <div id="message" role="status" aria-live="polite">
@@ -746,9 +747,29 @@ $("format").addEventListener("change", () => {
     $("bitrate").disabled = $("format").value !== "mp3";
 });
 
+function clockTime(seconds) {
+    return [Math.floor(seconds / 60), seconds % 60]
+        .map(n => String(n).padStart(2, "0")).join(":");
+}
+
+let startedAt;
+let elapsedTimer;
+function updateElapsed() {
+    const elapsed = clockTime(Math.floor((performance.now() - startedAt) / 1000));
+    $("elapsed").textContent = localize(`Uplynulo ${elapsed} · Nezatvárajte stránku`,
+                                        `Elapsed ${elapsed} · Keep this page open`);
+}
+
 function setBusy(value) {
     busy = value;
     $("controls").disabled = value;
+    $("elapsed").hidden = !value;
+    clearInterval(elapsedTimer);
+    if (value) {
+        startedAt = performance.now();
+        updateElapsed();
+        elapsedTimer = setInterval(updateElapsed, 1000);
+    }
 
     if (!value) {
         resetVerification();
@@ -780,6 +801,8 @@ $("merge").addEventListener("click", async () => {
     setBusy(true);
 
     $("progress").value = 0;
+    let pollTimer;
+    let phase = "upload";
     message("Overujem prístup pred nahrávaním…");
     let ticket;
     try {
@@ -808,23 +831,74 @@ $("merge").addEventListener("click", async () => {
     xhr.timeout = 5400000;
 
 
-    xhr.upload.onprogress = event => {
-        if (event.lengthComputable) {
-            const percent = Math.round(
-                event.loaded / event.total * 100
-            );
+    function stopPolling(next) {
+        phase = next;
+        clearTimeout(pollTimer);
+    }
 
-            $("progress").value = percent;
-            message(() => localize(`Nahrávanie: ${percent} %`, `Uploading: ${percent}%`));
+    async function poll() {
+        try {
+            const response = await fetch("/api/progress", {
+                headers: {"X-Upload-Ticket": ticket},
+                cache: "no-store", signal: AbortSignal.timeout(6000)
+            });
+            if (!response.ok) throw new Error();
+            const status = await response.json();
+            if (phase !== "server") return;
+            const audioTime = clockTime(status.seconds);
+            const states = {
+                waiting: ["Súbory odoslané. Čakám na prijatie serverom…",
+                          "Files sent. Waiting for the server to accept them…"],
+                reading: ["Server načítava skladby…", "The server is reading the tracks…"],
+                encoding: [`Spájam skladby do ${format.toUpperCase()} · Spracovaný zvuk ${audioTime}`,
+                           `Merging tracks into ${format.toUpperCase()} · Audio processed ${audioTime}`],
+                checking: ["Kontrolujem dĺžku výslednej nahrávky…", "Checking the output duration…"],
+                sending: ["Pripravujem stiahnutie…", "Preparing your download…"]
+            };
+            const text = states[status.phase] || states.waiting;
+            message(() => localize(...text));
+        } catch {
+            if (phase === "server") {
+                message(() => localize("Stav servera sa nepodarilo načítať. Čakám na výsledok…",
+                                       "Status unavailable. Waiting for the result…"));
+            }
         }
-    };
+        if (phase === "server") pollTimer = setTimeout(poll, 1500);
+    }
 
-    xhr.upload.onload = () => {
+    function uploaded() {
+        if (phase !== "upload") return;
+        phase = "server";
         $("progress").removeAttribute("value");
         message("Skladby odoslané. Čakám na výsledok zo servera…");
+        poll();
+    }
+
+    xhr.upload.onprogress = event => {
+        if (phase !== "upload" || !event.lengthComputable) return;
+        if (event.loaded >= event.total) return uploaded();
+        const percent = Math.floor(event.loaded / event.total * 100);
+        $("progress").value = percent;
+        message(() => localize(`Nahrávanie: ${percent} %`, `Uploading: ${percent}%`));
+    };
+    xhr.upload.onload = uploaded;
+
+    xhr.onprogress = event => {
+        stopPolling("download");
+        const size = (event.loaded / 1048576).toFixed(1);
+        let detail = `${size} MiB`;
+        if (event.lengthComputable && event.total) {
+            const percent = Math.floor(event.loaded / event.total * 100);
+            $("progress").value = percent;
+            detail += ` · ${percent}%`;
+        } else {
+            $("progress").removeAttribute("value");
+        }
+        message(() => localize(`Sťahujem výsledok · ${detail}`, `Downloading result · ${detail}`));
     };
 
     xhr.onload = async () => {
+        stopPolling("finished");
         try {
             if (xhr.status === 413) {
                 const size = (totalBytes() / 1048576).toFixed(2);
@@ -878,6 +952,7 @@ $("merge").addEventListener("click", async () => {
     };
 
     function failed(reason) {
+        stopPolling("failed");
         $("progress").value = 0;
         message(reason, "error");
         setBusy(false);
@@ -938,6 +1013,7 @@ function displayLanguage() {
     if (!$("health").textContent.includes("●")) {
         $("health").textContent = localize("Overujem server…", "Checking server…");
     }
+    if (busy) updateElapsed();
     showMessage();
     showVerification();
     render();

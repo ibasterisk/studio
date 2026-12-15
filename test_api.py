@@ -121,8 +121,16 @@ def tests():
     data, headers = multipart("mp3", tracks)
     del headers["X-Turnstile-Token"]
     headers["X-Upload-Ticket"] = json.loads(body)["ticket"]
+    client = app.test_client()
+    assert client.get("/api/progress").status_code == 404
+    auth = {"X-Upload-Ticket": headers["X-Upload-Ticket"]}
+    state = client.get("/api/progress", headers=auth)
+    assert state.json == {"phase": "waiting", "seconds": 0}
+    assert state.headers["Cache-Control"] == "no-store"
     assert http("/api/merge", data, headers)[0] == 200
     wait_cleanup()
+    assert client.get("/api/progress", headers=auth).status_code == 404
+    print("PASS: PRIVATE_JOB_PROGRESS_AND_CLEANUP")
     assert http("/api/merge", data, headers)[0] == 403
     data, headers = multipart("mp3", tracks + tracks[:1])
     assert http("/api/merge", data, headers)[0] in (400, 413)

@@ -154,6 +154,47 @@ def prepare():
     return response
 
 
+# Waitress serves a single process. Only the holder of a consumed upload
+# ticket can inspect that job, and only until its response closes.
+active_jobs = {}
+
+
+def progress_seconds(path):
+    if path is None:
+        return 0
+    try:
+        with path.open("rb") as stream:
+            stream.seek(max(0, stream.seek(0, 2) - 4096))
+            lines = stream.read(4096).split(b"\n")[:-1]
+    except OSError:
+        return 0
+    for line in reversed(lines):
+        if line.startswith(b"out_time_us="):
+            try:
+                return max(0, int(line.split(b"=", 1)[1]) // 1_000_000)
+            except ValueError:
+                continue
+    return 0
+
+
+@app.get("/api/progress")
+def progress():
+    ticket = request.headers.get("X-Upload-Ticket")
+    with ticket_lock:
+        current = active_jobs.get(ticket)
+        waiting = tickets.get(ticket, 0) > time.monotonic()
+    if current:
+        phase, path = current
+        response = jsonify(phase=phase, seconds=progress_seconds(path))
+    elif waiting:
+        response = jsonify(phase="waiting", seconds=0)
+    else:
+        response = jsonify(error="Unknown job")
+        response.status_code = 404
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.post("/api/merge")
 def merge():
 
@@ -183,7 +224,14 @@ def merge():
     job_dir = None
     transferred = False
 
+    def stage(phase, path=None):
+        if ticket:
+            with ticket_lock:
+                active_jobs[ticket] = (phase, path)
+
     def cleanup():
+        with ticket_lock:
+            active_jobs.pop(ticket, None)
         try:
             if job_dir is not None:
                 shutil.rmtree(job_dir)
@@ -193,6 +241,7 @@ def merge():
             PROCESSING_LOCK.release()
 
     try:
+        stage("reading")
         files = request.files.getlist("files")
 
         if not 2 <= len(files) <= MAX_TRACKS:
@@ -249,14 +298,18 @@ def merge():
 
         output = job_dir / f"merged.{fmt}"
 
+        progress_path = job_dir / "ffmpeg.progress"
+        stage("encoding", progress_path)
         merge_audio(
             inputs,
             output,
             bitrate=bitrate,
             input_formats=input_formats,
             max_duration=MAX_DURATION + 1,
+            progress_path=progress_path,
         )
 
+        stage("checking", progress_path)
         duration = float(subprocess.check_output([
             "ffprobe",
             "-v", "error",
@@ -271,6 +324,7 @@ def merge():
         if duration > MAX_DURATION + 0.1:
             return error("Výsledok presahuje 120 minút. Vyberte menej skladieb.", 422)
 
+        stage("sending", progress_path)
         response = send_file(
             output,
             as_attachment=True,
