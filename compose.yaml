@@ -13,9 +13,6 @@ services:
 
     read_only: true
 
-    env_file:
-      - .env
-
     environment:
       TMPDIR: /work
 

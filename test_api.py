@@ -1,6 +1,5 @@
 import io
 import json
-import os
 import subprocess
 import sys
 import time
@@ -13,7 +12,6 @@ from pathlib import Path
 
 
 URL = "http://127.0.0.1:8000"
-TOKEN = os.environ["AUDIO_API_TOKEN"]
 
 
 def tone(seconds=1):
@@ -86,7 +84,6 @@ def multipart(fmt, files):
     return b"".join(parts), {
         "Content-Type":
             f"multipart/form-data; boundary={boundary}",
-        "X-Audio-Token": TOKEN,
     }
 
 
@@ -113,13 +110,6 @@ def tests():
     assert status == 200
 
     print("PASS: CAPABILITIES")
-
-    status, _, _ = http(
-        "/api/merge", data=b""
-    )
-    assert status == 401
-
-    print("PASS: UNAUTHORIZED_BLOCKED")
 
     data, headers = multipart("mp3", [])
     status, _, _ = http("/api/merge", data, headers)
@@ -229,7 +219,6 @@ else:
         try:
             response = app.test_client().post(
                 "/api/merge",
-                headers={"X-Audio-Token": TOKEN},
                 data={"format": "mp3"},
             )
 

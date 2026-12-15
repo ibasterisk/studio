@@ -1,6 +1,4 @@
 import math
-import os
-import secrets
 import shutil
 import subprocess
 import tempfile
@@ -20,7 +18,6 @@ app.config.update(
 )
 
 WORK_DIR = Path("/work")
-API_TOKEN = os.environ["AUDIO_API_TOKEN"]
 MAX_DURATION = 1800
 
 PROCESSING_LOCK = threading.Lock()
@@ -91,16 +88,6 @@ def too_large(exc):
 
 @app.post("/api/merge")
 def merge():
-
-    supplied_token = request.headers.get(
-        "X-Audio-Token", ""
-    )
-
-    if not secrets.compare_digest(
-        supplied_token.encode(),
-        API_TOKEN.encode(),
-    ):
-        return error("Unauthorized", 401)
 
     if request.content_length is None:
         return error("Content-Length required", 411)

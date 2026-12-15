@@ -165,7 +165,7 @@ button:disabled {
 .dragging { opacity: .4; }
 .grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: 18px;
 }
 label {
@@ -336,13 +336,6 @@ footer {
                    maxlength="100">
         </div>
 
-        <div>
-            <label for="token">Bezpečnostný token</label>
-            <input id="token" type="password"
-                   autocomplete="off"
-                   spellcheck="false"
-                   placeholder="Vložte API token">
-        </div>
     </div>
 
     <p class="muted">
@@ -428,7 +421,6 @@ let previewUrl = null;
 let previewFile = null;
 
 $("securityNotice").hidden = secure;
-$("token").disabled = !secure;
 
 function message(text, type = "") {
     $("message").textContent = text;
@@ -671,20 +663,12 @@ function setBusy(value) {
 
     if (!value) {
         render();
-        $("token").disabled = !secure;
     }
 }
 
 $("merge").addEventListener("click", () => {
 
     if (busy || !secure || files.length < 2) return;
-
-    const token = $("token").value.trim();
-
-    if (!token) {
-        message("Zadajte bezpečnostný token.", "error");
-        return;
-    }
 
     const format = $("format").value;
 
@@ -714,7 +698,6 @@ $("merge").addEventListener("click", () => {
     xhr.responseType = "blob";
     xhr.timeout = 900000;
 
-    xhr.setRequestHeader("X-Audio-Token", token);
 
     xhr.upload.onprogress = event => {
         if (event.lengthComputable) {
