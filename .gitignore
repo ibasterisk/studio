@@ -6,3 +6,6 @@ outputs/
 
 .audio-work/
 *.bak-step*
+
+.env.*
+!.env.example

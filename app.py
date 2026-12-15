@@ -1,3 +1,8 @@
+import json
+import os
+from http.client import HTTPException
+from urllib.parse import urlencode
+from urllib.request import urlopen
 import math
 import shutil
 import subprocess
@@ -86,6 +91,36 @@ def too_large(exc):
     return error("Upload limit exceeded", 413)
 
 
+def verify_turnstile():
+    secret = os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
+    if not secret:
+        return error("Overenie nie je nakonfigurované.", 503)
+
+    token = request.headers.get("X-Turnstile-Token", "").strip()
+    if not token or len(token) > 2048:
+        return error("Dokončite overenie Cloudflare.", 403)
+
+    payload = urlencode({"secret": secret, "response": token}).encode()
+    try:
+        with urlopen(
+            "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+            data=payload, timeout=5,
+        ) as response:
+            result = json.load(response)
+    except (OSError, ValueError, HTTPException):
+        return error("Cloudflare je dočasne nedostupný. Skúste to znova.", 503)
+
+    if not isinstance(result, dict):
+        return error("Neplatná odpoveď Cloudflare.", 503)
+    if (
+        result.get("success") is not True
+        or result.get("hostname") != os.getenv("TURNSTILE_HOSTNAME", "studio.ibasterisk.eu")
+        or result.get("action") != "merge"
+    ):
+        return error("Overenie zlyhalo alebo vypršalo. Skúste to znova.", 403)
+    return None
+
+
 @app.post("/api/merge")
 def merge():
 
@@ -96,6 +131,10 @@ def merge():
         "MAX_CONTENT_LENGTH"
     ]:
         return error("Upload limit exceeded", 413)
+
+    rejection = verify_turnstile()
+    if rejection is not None:
+        return rejection
 
     if not PROCESSING_LOCK.acquire(blocking=False):
         return error("Audio Studio is busy", 409)

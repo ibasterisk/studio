@@ -347,7 +347,13 @@ footer {
     </p>
 </section>
 
-<button class="primary" id="merge" type="button">
+<div style="max-width: 400px; margin: 0 auto 18px; text-align: center">
+    <div id="turnstile"></div>
+    <div id="verificationStatus" class="muted" role="status">Čakám na overenie Cloudflare…</div>
+    <button id="retryVerification" type="button" hidden>Skúsiť overenie znova</button>
+</div>
+
+<button class="primary" id="merge" type="button" disabled>
     ♫ Spojiť skladby
 </button>
 
@@ -461,9 +467,58 @@ function preview(file) {
     });
 }
 
+let verification = "";
+let widgetId;
+
+function verificationFailed() {
+    verification = "";
+    $("verificationStatus").textContent =
+        "Overenie sa nepodarilo. Skontrolujte pripojenie a skúste to znova.";
+    $("retryVerification").hidden = false;
+    updateButton();
+}
+
+function resetVerification() {
+    verification = "";
+    updateButton();
+    $("verificationStatus").textContent = "Čakám na overenie Cloudflare…";
+    $("retryVerification").hidden = true;
+    if (widgetId !== undefined) window.turnstile.reset(widgetId);
+}
+
+$("retryVerification").addEventListener("click", () => {
+    if (widgetId === undefined) loadVerification();
+    else resetVerification();
+});
+
+window.startVerification = () => {
+    widgetId = window.turnstile.render("#turnstile", {
+        sitekey: "0x4AAAAAAGwqVG8ZYTD7AP8v",
+        action: "merge",
+        theme: "dark",
+        size: "flexible",
+        callback: token => {
+            verification = token;
+            $("verificationStatus").textContent = "";
+            $("retryVerification").hidden = true;
+            updateButton();
+        },
+        "expired-callback": resetVerification,
+        "error-callback": verificationFailed,
+        "timeout-callback": verificationFailed
+    });
+};
+
+function loadVerification() {
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=startVerification&render=explicit";
+    script.onerror = verificationFailed;
+    document.head.append(script);
+}
+
 function updateButton() {
     $("merge").disabled =
-        busy || !secure || files.length < 2;
+        busy || !secure || !verification || files.length < 2;
 }
 
 function move(from, to) {
@@ -662,13 +717,14 @@ function setBusy(value) {
     $("controls").disabled = value;
 
     if (!value) {
+        resetVerification();
         render();
     }
 }
 
 $("merge").addEventListener("click", () => {
 
-    if (busy || !secure || files.length < 2) return;
+    if (busy || !secure || !verification || files.length < 2) return;
 
     const format = $("format").value;
 
@@ -695,6 +751,7 @@ $("merge").addEventListener("click", () => {
     const xhr = new XMLHttpRequest();
 
     xhr.open("POST", "/api/merge");
+    xhr.setRequestHeader("X-Turnstile-Token", verification);
     xhr.responseType = "blob";
     xhr.timeout = 900000;
 
@@ -796,6 +853,7 @@ async function health() {
 }
 
 render();
+if (secure) loadVerification();
 health();
 setInterval(health, 30000);
 </script>

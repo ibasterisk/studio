@@ -1,6 +1,5 @@
 import io
 import json
-import subprocess
 import sys
 import time
 import urllib.request
@@ -82,6 +81,7 @@ def multipart(fmt, files):
     )
 
     return b"".join(parts), {
+        "X-Turnstile-Token": "test-proof",
         "Content-Type":
             f"multipart/form-data; boundary={boundary}",
     }
@@ -183,57 +183,61 @@ def tests():
     print("PASS: ALL_HTTP_API_TESTS")
 
 
-if "--live" in sys.argv:
-    tests()
+def test_verification():
+    import os
+    from unittest.mock import patch
+    from app import app, PROCESSING_LOCK
 
-else:
-    server = subprocess.Popen([
-        "waitress-serve",
-        "--listen=127.0.0.1:8000",
-        "--threads=4",
-        "--connection-limit=12",
-        "--max-request-body-size=104857600",
-        "app:app",
-    ])
+    client = app.test_client()
+    headers = {"X-Turnstile-Token": "test-proof"}
 
-    try:
-        for _ in range(20):
-            try:
-                status, _, _ = http("/health")
+    def post():
+        return client.post("/api/merge", headers=headers, data=b"x")
 
-                if status == 200:
-                    break
+    with patch.dict(os.environ, TURNSTILE_SECRET_KEY=""):
+        assert post().status_code == 503
+    with patch("app.urlopen") as verify:
+        assert client.post("/api/merge", data=b"x").status_code == 403
+        verify.assert_not_called()
+        verify.side_effect = TimeoutError()
+        assert post().status_code == 503
+        verify.side_effect = None
+        for changes in ({"success": False}, {"hostname": "wrong.example"},
+                        {"action": "wrong"}, {}):
+            result = dict(success=True, hostname="studio.ibasterisk.eu", action="merge")
+            result.update(changes)
+            verify.return_value = io.BytesIO(json.dumps(result).encode())
+            with PROCESSING_LOCK:
+                assert post().status_code == (403 if changes else 409)
+        assert b"response=test-proof" in verify.call_args.kwargs["data"]
+    print("PASS: TURNSTILE_AND_CONCURRENT_JOB")
 
-            except OSError:
-                time.sleep(0.5)
 
-        else:
-            raise RuntimeError("HTTP_SERVER_NOT_READY")
+if __name__ == "__main__":
+    if "--live" in sys.argv:
+        assert http("/health")[0] == 200
+        assert http("/api/merge", data=b"x")[0] == 403
+        print("PASS: LIVE_HEALTH_AND_MISSING_PROOF")
+    else:
+        import os
+        import threading
+        from unittest.mock import patch
+        from waitress import create_server
+        from app import app
 
-        tests()
+        def siteverify(url, data, timeout):
+            assert url == "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+            assert data == b"secret=test-secret&response=test-proof"
+            return io.BytesIO(b'{"success":true,"hostname":"studio.ibasterisk.eu","action":"merge"}')
 
-        from app import app, PROCESSING_LOCK
-
-        PROCESSING_LOCK.acquire()
-
-        try:
-            response = app.test_client().post(
-                "/api/merge",
-                data={"format": "mp3"},
-            )
-
-            assert response.status_code == 409
-
-        finally:
-            PROCESSING_LOCK.release()
-
-        print("PASS: CONCURRENT_JOB_BLOCKED")
-
-    finally:
-        server.terminate()
-
-        try:
-            server.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            server.kill()
-            server.wait()
+        with patch.dict(os.environ, TURNSTILE_SECRET_KEY="test-secret",
+                        TURNSTILE_HOSTNAME="studio.ibasterisk.eu"):
+            test_verification()
+            with patch("app.urlopen", siteverify):
+                server = create_server(app, host="127.0.0.1", port=0)
+                URL = f"http://127.0.0.1:{server.effective_port}"
+                threading.Thread(target=server.run, daemon=True).start()
+                try:
+                    tests()
+                finally:
+                    server.close()

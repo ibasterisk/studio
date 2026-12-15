@@ -15,6 +15,8 @@ services:
 
     environment:
       TMPDIR: /work
+      TURNSTILE_SECRET_KEY: "${TURNSTILE_SECRET_KEY:?Set TURNSTILE_SECRET_KEY in .env}"
+      TURNSTILE_HOSTNAME: "${TURNSTILE_HOSTNAME:-studio.ibasterisk.eu}"
 
     volumes:
       - ./.audio-work:/work
