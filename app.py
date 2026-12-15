@@ -1,0 +1,230 @@
+import math
+import os
+import secrets
+import shutil
+import subprocess
+import tempfile
+import threading
+
+from pathlib import Path
+from flask import Flask, jsonify, request, send_file
+from audio_engine import merge_audio
+
+
+app = Flask(__name__)
+
+app.config.update(
+    MAX_CONTENT_LENGTH=100 * 1024 * 1024,
+    MAX_FORM_MEMORY_SIZE=256 * 1024,
+    MAX_FORM_PARTS=32,
+)
+
+WORK_DIR = Path("/work")
+API_TOKEN = os.environ["AUDIO_API_TOKEN"]
+MAX_DURATION = 1800
+
+PROCESSING_LOCK = threading.Lock()
+
+INPUT_FORMATS = {
+    ".mp3": "mp3",
+    ".wav": "wav",
+    ".flac": "flac",
+    ".ogg": "ogg",
+    ".aac": "aac",
+    ".m4a": "mov",
+}
+
+OUTPUT_FORMATS = {"mp3", "wav", "flac"}
+BITRATES = {128, 192, 256, 320}
+
+
+def error(message, status=400):
+    return jsonify({"error": message}), status
+
+
+@app.get("/")
+def studio():
+    response = send_file(
+        Path(__file__).with_name("studio.html"),
+        mimetype="text/html",
+        max_age=0,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@app.get("/api/info")
+def index():
+    return jsonify({
+        "application": "iBasterisk Audio Studio",
+        "version": "1.0.0",
+        "status": "online",
+        "project": "Docker IVAN"
+    })
+
+
+@app.get("/health")
+def health():
+    return jsonify({"status": "healthy"})
+
+
+@app.get("/api/capabilities")
+def capabilities():
+    return jsonify({
+        "input_formats": sorted(INPUT_FORMATS),
+        "output_formats": sorted(OUTPUT_FORMATS),
+        "bitrates": sorted(BITRATES),
+        "max_tracks": 20,
+        "max_upload_mib": 100,
+        "max_duration_seconds": MAX_DURATION,
+        "max_concurrent_jobs": 1,
+    })
+
+
+@app.errorhandler(413)
+def too_large(exc):
+    return error("Upload limit exceeded", 413)
+
+
+@app.post("/api/merge")
+def merge():
+
+    supplied_token = request.headers.get(
+        "X-Audio-Token", ""
+    )
+
+    if not secrets.compare_digest(
+        supplied_token.encode(),
+        API_TOKEN.encode(),
+    ):
+        return error("Unauthorized", 401)
+
+    if request.content_length is None:
+        return error("Content-Length required", 411)
+
+    if request.content_length > app.config[
+        "MAX_CONTENT_LENGTH"
+    ]:
+        return error("Upload limit exceeded", 413)
+
+    if not PROCESSING_LOCK.acquire(blocking=False):
+        return error("Audio Studio is busy", 409)
+
+    job_dir = None
+    transferred = False
+
+    def cleanup():
+        try:
+            if job_dir is not None:
+                shutil.rmtree(job_dir)
+        except OSError:
+            app.logger.exception("Job cleanup failed")
+        finally:
+            PROCESSING_LOCK.release()
+
+    try:
+        files = request.files.getlist("files")
+
+        if not 2 <= len(files) <= 20:
+            return error("Select between 2 and 20 tracks")
+
+        fmt = request.form.get(
+            "format", "mp3"
+        ).lower()
+
+        if fmt not in OUTPUT_FORMATS:
+            return error("Unsupported output format")
+
+        try:
+            bitrate = int(
+                request.form.get("bitrate", "320")
+            )
+        except ValueError:
+            return error("Invalid bitrate")
+
+        if bitrate not in BITRATES:
+            return error("Unsupported bitrate")
+
+        job_dir = Path(tempfile.mkdtemp(
+            prefix="job-",
+            dir=WORK_DIR,
+        ))
+
+        inputs = []
+        input_formats = []
+
+        for i, uploaded in enumerate(files):
+
+            suffix = Path(
+                uploaded.filename or ""
+            ).suffix.lower()
+
+            if suffix not in INPUT_FORMATS:
+                return error("Unsupported input format")
+
+            path = job_dir / f"track-{i:03d}{suffix}"
+
+            uploaded.save(path)
+
+            if path.stat().st_size == 0:
+                return error("Empty audio file")
+
+            inputs.append(path)
+            input_formats.append(INPUT_FORMATS[suffix])
+
+        output = job_dir / f"merged.{fmt}"
+
+        merge_audio(
+            inputs,
+            output,
+            bitrate=bitrate,
+            input_formats=input_formats,
+            max_duration=MAX_DURATION + 1,
+        )
+
+        duration = float(subprocess.check_output([
+            "ffprobe",
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            str(output),
+        ], text=True, timeout=15).strip())
+
+        if not math.isfinite(duration):
+            return error("Invalid output duration", 422)
+
+        if duration > MAX_DURATION + 0.1:
+            return error("Maximum duration exceeded", 422)
+
+        response = send_file(
+            output,
+            as_attachment=True,
+            download_name=f"kompilacia.{fmt}",
+            conditional=False,
+            max_age=0,
+        )
+
+        response.direct_passthrough = False
+        response.headers["Cache-Control"] = "no-store"
+        response.call_on_close(cleanup)
+
+        transferred = True
+
+        return response
+
+    except subprocess.TimeoutExpired:
+        return error("Processing timeout", 504)
+
+    except subprocess.CalledProcessError:
+        return error("Invalid or damaged audio file", 422)
+
+    except (OSError, RuntimeError, ValueError):
+        app.logger.exception("Audio processing failed")
+        return error("Audio processing failed", 500)
+
+    finally:
+        if not transferred:
+            cleanup()

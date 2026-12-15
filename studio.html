@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+<title>iBasterisk Audio Studio</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png">
+
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #080f1c;
+    --panel: #111d2e;
+    --border: #293b52;
+    --text: #edf4ff;
+    --muted: #91a5bd;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --red: #fb7185;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: system-ui, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(ellipse at top, #17314c, transparent 55%),
+        var(--bg);
+}
+main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 32px 18px;
+}
+header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 30px;
+}
+.logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #0369a1, #0f766e);
+    box-shadow: 0 0 35px #38bdf833;
+}
+.logo span {
+    width: 4px;
+    border-radius: 8px;
+    background: white;
+}
+h1 {
+    margin: 0;
+    font-size: clamp(22px, 4vw, 32px);
+}
+h2 {
+    margin: 0 0 18px;
+    font-size: 19px;
+}
+.subtitle {
+    color: var(--muted);
+    margin-top: 6px;
+    font-size: 13px;
+}
+.panel {
+    padding: 24px;
+    margin-bottom: 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+}
+.status {
+    margin-left: auto;
+    color: var(--green);
+    font-size: 12px;
+}
+.dropzone {
+    padding: 40px 18px;
+    text-align: center;
+    border: 2px dashed #385775;
+    background: #0c1828;
+    border-radius: 14px;
+    transition: .2s;
+}
+.dropzone.active,
+.dropzone:hover {
+    background: #123047;
+    border-color: var(--accent);
+}
+.dropzone strong {
+    display: block;
+    font-size: 20px;
+    margin: 12px 0;
+}
+.upload-icon {
+    font-size: 38px;
+    color: var(--accent);
+}
+.muted {
+    color: var(--muted);
+    font-size: 13px;
+}
+button, input, select {
+    font: inherit;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+button {
+    background: #203249;
+    color: var(--text);
+    padding: 10px 16px;
+    cursor: pointer;
+}
+button:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #294861;
+}
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+.primary {
+    width: 100%;
+    padding: 17px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #04131d;
+    background: linear-gradient(100deg, #38bdf8, #2dd4bf);
+}
+.primary:hover:not(:disabled) {
+    background: #7dd3fc;
+}
+.track {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    margin-top: 10px;
+    background: #0c1726;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+.track-info {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.track-icon {
+    color: var(--accent);
+    font-size: 24px;
+}
+.track button {
+    padding: 8px 11px;
+}
+.dragging { opacity: .4; }
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+label {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+input, select {
+    width: 100%;
+    padding: 12px;
+    color: var(--text);
+    background: #0a1422;
+}
+audio {
+    width: 100%;
+    margin-top: 20px;
+}
+progress {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 12px;
+}
+fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+#message {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    margin: 12px 0;
+}
+.success { color: var(--green); }
+.error { color: var(--red); }
+.notice {
+    border: 1px solid #795b27;
+    background: #302719;
+    color: #fcd38b;
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-size: 13px;
+}
+footer {
+    color: var(--muted);
+    text-align: center;
+    font-size: 12px;
+    padding: 18px;
+}
+@media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+    .panel { padding: 16px; }
+    .track { flex-wrap: wrap; }
+    .track-info { flex-basis: 65%; }
+    header { flex-wrap: wrap; }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+    <div class="logo" aria-hidden="true">
+        <span style="height:16px"></span>
+        <span style="height:30px"></span>
+        <span style="height:46px"></span>
+        <span style="height:24px"></span>
+        <span style="height:36px"></span>
+        <span style="height:15px"></span>
+    </div>
+
+    <div>
+        <h1>iBasterisk Audio Studio</h1>
+        <div class="subtitle">
+            Docker IVAN · Audio Processing Engine · v1.0
+        </div>
+    </div>
+
+    <div class="status" id="health">Overujem server...</div>
+</header>
+
+<div class="notice" id="securityNotice" hidden>
+    Nezabezpečené HTTP spojenie. Nahrávanie je povolené
+    až cez HTTPS alebo lokálny SSH tunel.
+</div>
+
+<fieldset id="controls">
+
+<section class="panel">
+    <h2>01 · Pridanie skladieb</h2>
+
+    <div class="dropzone" id="dropzone">
+        <div class="upload-icon">♫</div>
+        <strong>Potiahnite sem zvukové súbory</strong>
+        <p class="muted">
+            MP3 · WAV · FLAC · AAC · OGG · M4A
+        </p>
+
+        <input type="file" id="picker"
+               accept=".mp3,.wav,.flac,.aac,.ogg,.m4a"
+               multiple hidden>
+
+        <button id="choose" type="button">
+            Vybrať súbory
+        </button>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>02 · Zoznam skladieb</h2>
+
+    <p class="muted" id="summary">
+        Zatiaľ neboli pridané žiadne skladby.
+    </p>
+
+    <div id="tracks"></div>
+
+    <audio id="player" controls hidden></audio>
+
+    <p>
+        <button id="clear" type="button">
+            Vymazať zoznam
+        </button>
+    </p>
+</section>
+
+<section class="panel">
+    <h2>03 · Nastavenie výstupu</h2>
+
+    <div class="grid">
+        <div>
+            <label for="format">Výstupný formát</label>
+            <select id="format">
+                <option value="mp3">MP3</option>
+                <option value="wav">WAV – PCM</option>
+                <option value="flac">FLAC</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="bitrate">Kvalita MP3</label>
+            <select id="bitrate">
+                <option value="320">320 kbps</option>
+                <option value="256">256 kbps</option>
+                <option value="192">192 kbps</option>
+                <option value="128">128 kbps</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="filename">Názov výsledného súboru</label>
+            <input id="filename" value="Moja kompilacia"
+                   maxlength="100">
+        </div>
+
+        <div>
+            <label for="token">Bezpečnostný token</label>
+            <input id="token" type="password"
+                   autocomplete="off"
+                   spellcheck="false"
+                   placeholder="Vložte API token">
+        </div>
+    </div>
+
+    <p class="muted">
+        Výstup: 44,1 kHz · Stereo · Max. 30 minút
+    </p>
+
+    <p class="muted">
+        Najviac 20 skladieb, spolu 99 MiB. Celá požiadavka môže mať 100 MiB.
+    </p>
+</section>
+
+<button class="primary" id="merge" type="button">
+    ♫ Spojiť skladby
+</button>
+
+</fieldset>
+
+<section class="panel" style="margin-top:20px">
+    <h2>04 · Stav spracovania</h2>
+
+    <progress id="progress" max="100" value="0"></progress>
+
+    <div id="message" role="status" aria-live="polite">
+        Pripravené na spracovanie.
+    </div>
+</section>
+
+<footer>
+    iBasterisk Audio Studio © 2026 · Docker IVAN
+    <br>
+    Powered by Python · Flask · Waitress · FFmpeg
+</footer>
+
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const files = [];
+const allowed = /\.(mp3|wav|flac|aac|ogg|m4a)$/i;
+const maxBytes = 99 * 1024 * 1024;
+
+const secure =
+    location.protocol === "https:" ||
+    ["localhost", "127.0.0.1", "[::1]"].includes(
+        location.hostname
+    );
+
+let busy = false;
+let dragIndex = null;
+let previewUrl = null;
+let previewFile = null;
+
+$("securityNotice").hidden = secure;
+$("token").disabled = !secure;
+
+function message(text, type = "") {
+    $("message").textContent = text;
+    $("message").className = type;
+}
+
+function totalBytes() {
+    return files.reduce((total, file) => total + file.size, 0);
+}
+
+function stopPreview() {
+    $("player").pause();
+    $("player").removeAttribute("src");
+    $("player").load();
+    $("player").hidden = true;
+
+    if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+    }
+
+    previewUrl = null;
+    previewFile = null;
+}
+
+function preview(file) {
+    stopPreview();
+
+    previewUrl = URL.createObjectURL(file);
+    previewFile = file;
+
+    $("player").src = previewUrl;
+    $("player").hidden = false;
+
+    $("player").play().catch(() => {
+        message(
+            "Prehliadač nemusí podporovať prehrávanie tohto formátu."
+        );
+    });
+}
+
+function updateButton() {
+    $("merge").disabled =
+        busy || !secure || files.length < 2;
+}
+
+function move(from, to) {
+    if (busy || from === to ||
+        to < 0 || to >= files.length) return;
+
+    const [file] = files.splice(from, 1);
+    files.splice(to, 0, file);
+    render();
+}
+
+function action(text, title, handler, disabled = false) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = text;
+    button.title = title;
+    button.setAttribute("aria-label", title);
+    button.disabled = disabled;
+    button.addEventListener("click", handler);
+
+    return button;
+}
+
+function render() {
+    $("tracks").replaceChildren();
+
+    $("summary").textContent =
+        `${files.length}/20 skladieb · ` +
+        `${(totalBytes() / 1048576).toFixed(2)} MiB`;
+
+    files.forEach((file, index) => {
+        const row = document.createElement("div");
+        row.className = "track";
+        row.draggable = !busy;
+
+        row.addEventListener("dragstart", event => {
+            if (busy) {
+                event.preventDefault();
+                return;
+            }
+
+            dragIndex = index;
+            event.dataTransfer.setData(
+                "text/plain", String(index)
+            );
+
+            row.classList.add("dragging");
+        });
+
+        row.addEventListener("dragend", () => {
+            dragIndex = null;
+            row.classList.remove("dragging");
+        });
+
+        row.addEventListener("dragover", event => {
+            event.preventDefault();
+        });
+
+        row.addEventListener("drop", event => {
+            event.preventDefault();
+
+            if (dragIndex !== null) {
+                move(dragIndex, index);
+                dragIndex = null;
+            }
+        });
+
+        const icon = document.createElement("span");
+        icon.className = "track-icon";
+        icon.textContent = "♫";
+
+        const info = document.createElement("div");
+        info.className = "track-info";
+
+        const name = document.createElement("div");
+        name.textContent = `${index + 1}. ${file.name}`;
+
+        const size = document.createElement("div");
+        size.className = "muted";
+        size.textContent =
+            `${(file.size / 1048576).toFixed(2)} MiB`;
+
+        info.append(name, size);
+
+        row.append(
+            icon,
+            info,
+            action("▶", "Prehrať skladbu", () => preview(file)),
+            action("↑", "Posunúť nahor",
+                () => move(index, index - 1), index === 0),
+            action("↓", "Posunúť nadol",
+                () => move(index, index + 1),
+                index === files.length - 1),
+            action("×", "Odstrániť skladbu", () => {
+                if (previewFile === file) stopPreview();
+                files.splice(index, 1);
+                render();
+            })
+        );
+
+        $("tracks").append(row);
+    });
+
+    $("clear").disabled = !files.length;
+    updateButton();
+}
+
+function rejectionReason(file, count, usedBytes) {
+    if (!allowed.test(file.name)) return "nepodporovaná prípona";
+    if (!file.size) return "prázdny súbor (0 B)";
+    if (count >= 20) return "už je vybraných 20 skladieb";
+    if (usedBytes + file.size > maxBytes) {
+        const size = (file.size / 1048576).toFixed(2);
+        const remaining = ((maxBytes - usedBytes) / 1048576).toFixed(2);
+        return "prekročený limit 99 MiB (skladba má " + size +
+            " MiB, zostáva " + remaining + " MiB)";
+    }
+    return "";
+}
+
+function addFiles(incoming) {
+    if (busy) return;
+
+    const rejected = [];
+
+    for (const file of incoming) {
+        const reason = rejectionReason(file, files.length, totalBytes());
+        if (reason) {
+            rejected.push(file.name + " — " + reason);
+            continue;
+        }
+
+        files.push(file);
+    }
+
+    render();
+
+    if (rejected.length) {
+        message(
+            "Nepridané skladby (spracujú sa iba skladby v zozname):\n" +
+            rejected.join("\n"),
+            "error"
+        );
+    } else {
+        message("Skladby pripravené na spracovanie.");
+    }
+}
+
+$("choose").addEventListener("click", () => {
+    $("picker").click();
+});
+
+$("picker").addEventListener("change", event => {
+    addFiles(event.target.files);
+    event.target.value = "";
+});
+
+$("dropzone").addEventListener("dragover", event => {
+    event.preventDefault();
+    if (!busy) $("dropzone").classList.add("active");
+});
+
+$("dropzone").addEventListener("dragleave", () => {
+    $("dropzone").classList.remove("active");
+});
+
+$("dropzone").addEventListener("drop", event => {
+    event.preventDefault();
+    $("dropzone").classList.remove("active");
+    addFiles(event.dataTransfer.files);
+});
+
+document.addEventListener("dragover", event => {
+    event.preventDefault();
+});
+
+document.addEventListener("drop", event => {
+    event.preventDefault();
+});
+
+$("clear").addEventListener("click", () => {
+    files.length = 0;
+    stopPreview();
+    render();
+    $("progress").value = 0;
+    message("Zoznam skladieb bol vymazaný.");
+});
+
+$("format").addEventListener("change", () => {
+    $("bitrate").disabled = $("format").value !== "mp3";
+});
+
+function setBusy(value) {
+    busy = value;
+    $("controls").disabled = value;
+
+    if (!value) {
+        render();
+        $("token").disabled = !secure;
+    }
+}
+
+$("merge").addEventListener("click", () => {
+
+    if (busy || !secure || files.length < 2) return;
+
+    const token = $("token").value.trim();
+
+    if (!token) {
+        message("Zadajte bezpečnostný token.", "error");
+        return;
+    }
+
+    const format = $("format").value;
+
+    const filename =
+        $("filename").value.trim()
+        .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
+        || "kompilacia";
+
+    const form = new FormData();
+
+    form.append("format", format);
+    form.append("bitrate", $("bitrate").value);
+
+    files.forEach(file => {
+        form.append("files", file, file.name);
+    });
+
+    stopPreview();
+    setBusy(true);
+
+    $("progress").value = 0;
+    message("Nahrávam zvukové súbory...");
+
+    const xhr = new XMLHttpRequest();
+
+    xhr.open("POST", "/api/merge");
+    xhr.responseType = "blob";
+    xhr.timeout = 900000;
+
+    xhr.setRequestHeader("X-Audio-Token", token);
+
+    xhr.upload.onprogress = event => {
+        if (event.lengthComputable) {
+            const percent = Math.round(
+                event.loaded / event.total * 100
+            );
+
+            $("progress").value = percent;
+            message(`Nahrávanie: ${percent} %`);
+        }
+    };
+
+    xhr.upload.onload = () => {
+        $("progress").removeAttribute("value");
+        message("FFmpeg spája skladby...");
+    };
+
+    xhr.onload = async () => {
+        try {
+            if (xhr.status !== 200) {
+                let reason = `HTTP ${xhr.status}`;
+
+                try {
+                    const data = JSON.parse(
+                        await xhr.response.text()
+                    );
+                    reason = data.error || reason;
+                } catch (_) {}
+
+                throw new Error(reason);
+            }
+
+            const url = URL.createObjectURL(xhr.response);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `${filename}.${format}`;
+
+            document.body.append(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+            $("progress").value = 100;
+
+            message(
+                `Hotovo! ${filename}.${format}\n` +
+                `Veľkosť: ${(xhr.response.size / 1048576)
+                    .toFixed(2)} MiB`,
+                "success"
+            );
+
+        } catch (error) {
+            $("progress").value = 0;
+            message(error.message, "error");
+
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    function failed(reason) {
+        $("progress").value = 0;
+        message(reason, "error");
+        setBusy(false);
+    }
+
+    xhr.onerror = () => failed("Chyba spojenia so serverom.");
+    xhr.ontimeout = () => failed("Časový limit vypršal.");
+    xhr.onabort = () => failed("Požiadavka bola prerušená.");
+
+    xhr.send(form);
+});
+
+async function health() {
+    try {
+        const response = await fetch("/health", {
+            cache: "no-store",
+            signal: AbortSignal.timeout(5000)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "healthy") {
+            throw new Error("Unhealthy");
+        }
+
+        $("health").textContent = "● ONLINE";
+        $("health").style.color = "var(--green)";
+
+    } catch (_) {
+        $("health").textContent = "● OFFLINE";
+        $("health").style.color = "var(--red)";
+    }
+}
+
+render();
+health();
+setInterval(health, 30000);
+</script>
+
+</body>
+</html>
