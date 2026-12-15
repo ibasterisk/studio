@@ -6,6 +6,8 @@
 
 Combine multiple tracks into one MP3, WAV or FLAC file. Preview and reorder tracks before merging them.
 
+Select **SK** or **EN** in the header. Your browser remembers the language. Switching languages keeps your tracks, their order and your custom file name.
+
 ## How to merge tracks
 
 1. Choose 2 to 50 MP3, WAV, FLAC, AAC, OGG or M4A files, up to 500 MiB in total.

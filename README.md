@@ -6,6 +6,8 @@
 
 Spojte viac skladieb do jedného súboru MP3, WAV alebo FLAC. Pred spojením si môžete skladby vypočuť a zmeniť ich poradie.
 
+V hlavičke si vyberte **SK** alebo **EN**. Prehliadač si jazyk zapamätá. Pri prepnutí zostanú vybrané skladby, ich poradie a vlastný názov súboru zachované.
+
 ## Ako spojiť skladby
 
 1. Vyberte 2 až 50 súborov vo formáte MP3, WAV, FLAC, AAC, OGG alebo M4A. Spolu môžu mať najviac 500 MiB.

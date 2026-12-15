@@ -229,6 +229,21 @@ footer {
     .track-info { flex-basis: 65%; }
     header { flex-wrap: wrap; }
 }
+.subtitle { max-width: 62ch; font-size: 15px; line-height: 1.5; }
+.tools, .languages { display: flex; align-items: center; }
+.tools { margin-left: auto; gap: 18px; flex-shrink: 0; }
+.languages { padding: 3px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+.languages button { padding: 9px 13px; font-weight: 700; font-size: 13px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); }
+.languages button[aria-pressed="true"] { color: #04131d; background: linear-gradient(100deg,#38bdf8,#2dd4bf); }
+.languages button:focus-visible { outline: 2px solid white; }
+@media (max-width: 780px) {
+    header { display: grid; grid-template-columns: auto 1fr; gap: 12px; }
+    header > div:nth-child(2) { display: contents; }
+    .logo { width: 52px; height: 52px; }
+    .subtitle, .tools { grid-column: 1 / -1; margin: 0; }
+    .tools { justify-content: space-between; }
+    .status { margin: 0; }
+}
 </style>
 </head>
 
@@ -247,22 +262,28 @@ footer {
 
     <div>
         <h1>iBasterisk Audio Studio</h1>
-        <div class="subtitle">
-            Spojte viac skladieb do jedného súboru MP3, WAV alebo FLAC.
+        <div class="subtitle" data-en="Combine 2 to 50 tracks into one file. Preview the tracks, arrange them in order and download the result as MP3, WAV or FLAC.">
+            Spojte 2 až 50 skladieb do jedného súboru. Vypočujte si ich, upravte poradie a stiahnite si výsledok vo formáte MP3, WAV alebo FLAC.
         </div>
     </div>
 
-    <div class="status" id="health">Overujem server...</div>
+    <div class="tools">
+        <div class="status" id="health">Overujem server…</div>
+        <div class="languages" role="group" aria-label="Jazyk / Language">
+            <button type="button" lang="sk" data-lang="sk" aria-label="Slovenčina" aria-pressed="true">SK</button>
+            <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="false">EN</button>
+        </div>
+    </div>
 </header>
 
-<button type="button" id="install" hidden>
+<button type="button" id="install" hidden data-en="Install Studio">
     Nainštalovať Studio
 </button>
-<p id="installHelp" class="muted" role="status" hidden>
+<p id="installHelp" class="muted" role="status" hidden data-en="Try Add to Home Screen in your browser menu.">
     Skúste v ponuke prehliadača možnosť Pridať na plochu.
 </p>
 
-<div class="notice" id="securityNotice" hidden>
+<div class="notice" id="securityNotice" hidden data-en="This HTTP connection is not secure. Uploads require HTTPS or a local SSH tunnel.">
     Nezabezpečené HTTP spojenie. Nahrávanie je povolené
     až cez HTTPS alebo lokálny SSH tunel.
 </div>
@@ -270,11 +291,11 @@ footer {
 <fieldset id="controls">
 
 <section class="panel">
-    <h2>01 · Pridanie skladieb</h2>
+    <h2 data-en="01 · Add tracks">01 · Pridanie skladieb</h2>
 
     <div class="dropzone" id="dropzone">
         <div class="upload-icon">♫</div>
-        <strong>Potiahnite sem zvukové súbory</strong>
+        <strong data-en="Drop audio files here">Potiahnite sem zvukové súbory</strong>
         <p class="muted">
             MP3 · WAV · FLAC · AAC · OGG · M4A
         </p>
@@ -283,14 +304,14 @@ footer {
                accept=".mp3,.wav,.flac,.aac,.ogg,.m4a"
                multiple hidden>
 
-        <button id="choose" type="button">
+        <button id="choose" type="button" data-en="Choose files">
             Vybrať súbory
         </button>
     </div>
 </section>
 
 <section class="panel">
-    <h2>02 · Zoznam skladieb</h2>
+    <h2 data-en="02 · Track list">02 · Zoznam skladieb</h2>
 
     <p class="muted" id="summary">
         Zatiaľ neboli pridané žiadne skladby.
@@ -301,18 +322,18 @@ footer {
     <audio id="player" controls hidden></audio>
 
     <p>
-        <button id="clear" type="button">
+        <button id="clear" type="button" data-en="Clear list">
             Vymazať zoznam
         </button>
     </p>
 </section>
 
 <section class="panel">
-    <h2>03 · Nastavenie výstupu</h2>
+    <h2 data-en="03 · Output settings">03 · Nastavenie výstupu</h2>
 
     <div class="grid">
         <div>
-            <label for="format">Výstupný formát</label>
+            <label for="format" data-en="Output format">Výstupný formát</label>
             <select id="format">
                 <option value="mp3">MP3</option>
                 <option value="wav">WAV – PCM</option>
@@ -321,7 +342,7 @@ footer {
         </div>
 
         <div>
-            <label for="bitrate">Kvalita MP3</label>
+            <label for="bitrate" data-en="MP3 quality">Kvalita MP3</label>
             <select id="bitrate">
                 <option value="320">320 kbps</option>
                 <option value="256">256 kbps</option>
@@ -331,18 +352,18 @@ footer {
         </div>
 
         <div>
-            <label for="filename">Názov výsledného súboru</label>
-            <input id="filename" value="Moja kompilacia"
+            <label for="filename" data-en="Output file name">Názov výsledného súboru</label>
+            <input id="filename" value="Moja kompilácia"
                    maxlength="100">
         </div>
 
     </div>
 
-    <p class="muted">
+    <p class="muted" data-en="Output: 44.1 kHz · Stereo · Up to 120 minutes">
         Výstup: 44,1 kHz · Stereo · Max. 120 minút
     </p>
 
-    <p class="muted">
+    <p class="muted" data-en="Up to 50 tracks, 500 MiB in total.">
         Najviac 50 skladieb, spolu 500 MiB.
     </p>
 </section>
@@ -350,17 +371,17 @@ footer {
 <div style="max-width: 400px; margin: 0 auto 18px; text-align: center">
     <div id="turnstile"></div>
     <div id="verificationStatus" class="muted" role="status">Čakám na overenie Cloudflare…</div>
-    <button id="retryVerification" type="button" hidden>Skúsiť overenie znova</button>
+    <button id="retryVerification" type="button" hidden data-en="Retry verification">Skúsiť overenie znova</button>
 </div>
 
-<button class="primary" id="merge" type="button" disabled>
+<button class="primary" id="merge" type="button" disabled data-en="♫ Merge tracks">
     ♫ Spojiť skladby
 </button>
 
 </fieldset>
 
 <section class="panel" style="margin-top:20px">
-    <h2>04 · Stav spracovania</h2>
+    <h2 data-en="04 · Processing status">04 · Stav spracovania</h2>
 
     <progress id="progress" hidden max="100" value="0"></progress>
 
@@ -377,6 +398,7 @@ footer {
 
 </main>
 
+<script src="/static/languages.js"></script>
 <script>
 "use strict";
 
@@ -428,9 +450,15 @@ let previewFile = null;
 
 $("securityNotice").hidden = secure;
 
+let lastMessage = $("message").textContent.trim();
+function showMessage() {
+    $("message").textContent = typeof lastMessage === "function" ? lastMessage() : translate(lastMessage);
+}
+
 function message(text, type = "") {
     $("progress").hidden = type === "error" || (!busy && type !== "success");
-    $("message").textContent = text;
+    lastMessage = text;
+    showMessage();
     $("message").className = type;
 }
 
@@ -473,17 +501,16 @@ let widgetId;
 
 function verificationFailed() {
     verification = "";
-    $("verificationStatus").textContent =
-        "Overenie sa nepodarilo. Skontrolujte pripojenie a skúste to znova.";
     $("retryVerification").hidden = false;
+    showVerification();
     updateButton();
 }
 
 function resetVerification() {
     verification = "";
     updateButton();
-    $("verificationStatus").textContent = "Čakám na overenie Cloudflare…";
     $("retryVerification").hidden = true;
+    showVerification();
     if (widgetId !== undefined) window.turnstile.reset(widgetId);
 }
 
@@ -497,6 +524,7 @@ window.startVerification = () => {
         sitekey: "0x4AAAAAAGwqVG8ZYTD7AP8v",
         action: "merge",
         theme: "dark",
+        language: language,
         size: "flexible",
         callback: token => {
             verification = token;
@@ -536,8 +564,8 @@ function action(text, title, handler, disabled = false) {
 
     button.type = "button";
     button.textContent = text;
-    button.title = title;
-    button.setAttribute("aria-label", title);
+    button.title = translate(title);
+    button.setAttribute("aria-label", translate(title));
     button.disabled = disabled;
     button.addEventListener("click", handler);
 
@@ -548,7 +576,7 @@ function render() {
     $("tracks").replaceChildren();
 
     $("summary").textContent =
-        `${files.length}/50 skladieb · ` +
+        `${files.length}/50 ${localize("skladieb", "tracks")} · ` +
         `${(totalBytes() / 1048576).toFixed(2)} MiB`;
 
     files.forEach((file, index) => {
@@ -637,8 +665,9 @@ function rejectionReason(file, count, usedBytes) {
     if (usedBytes + file.size > maxBytes) {
         const size = (file.size / 1048576).toFixed(2);
         const remaining = ((maxBytes - usedBytes) / 1048576).toFixed(2);
-        return "prekročený limit 500 MiB (skladba má " + size +
-            " MiB, zostáva " + remaining + " MiB)";
+        return () => localize(
+            `prekročený limit 500 MiB (skladba má ${size} MiB, zostáva ${remaining} MiB)`,
+            `500 MiB limit exceeded (track size: ${size} MiB, remaining: ${remaining} MiB)`);
     }
     return "";
 }
@@ -651,7 +680,7 @@ function addFiles(incoming) {
     for (const file of incoming) {
         const reason = rejectionReason(file, files.length, totalBytes());
         if (reason) {
-            rejected.push(file.name + " — " + reason);
+            rejected.push(() => file.name + " — " + (typeof reason === "function" ? reason() : translate(reason)));
             continue;
         }
 
@@ -662,8 +691,9 @@ function addFiles(incoming) {
 
     if (rejected.length) {
         message(
-            "Nepridané skladby (spracujú sa iba skladby v zozname):\n" +
-            rejected.join("\n"),
+            () => localize("Nepridané skladby (spracujú sa iba skladby v zozname):",
+                           "Skipped tracks (only listed tracks will be merged):") +
+                "\n" + rejected.map(describe => describe()).join("\n"),
             "error"
         );
     } else {
@@ -734,7 +764,7 @@ $("merge").addEventListener("click", async () => {
     const filename =
         $("filename").value.trim()
         .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
-        || "kompilacia";
+        || localize("kompilacia", "mix");
 
     const form = new FormData();
 
@@ -784,7 +814,7 @@ $("merge").addEventListener("click", async () => {
             );
 
             $("progress").value = percent;
-            message(`Nahrávanie: ${percent} %`);
+            message(() => localize(`Nahrávanie: ${percent} %`, `Uploading: ${percent}%`));
         }
     };
 
@@ -797,11 +827,11 @@ $("merge").addEventListener("click", async () => {
         try {
             if (xhr.status === 413) {
                 const size = (totalBytes() / 1048576).toFixed(2);
-                throw new Error(
-                    "Spájanie sa nespustilo. Server odmietol nahrávanie pre veľkosť údajov (" +
-                    size + " MiB skladieb). Zoznam zostal zachovaný. " +
-                    "Skúste menej skladieb alebo požiadajte správcu o kontrolu limitu nahrávania."
-                );
+                message(() => localize(
+                    `Server odmietol nahrávanie pre veľkosť súborov (${size} MiB). Zoznam zostal zachovaný. Skúste menej skladieb.`,
+                    `The server rejected the upload because of its size (${size} MiB). Your list is unchanged. Try fewer tracks.`
+                ), "error");
+                return;
             }
             if (xhr.status !== 200) {
                 let reason = `HTTP ${xhr.status}`;
@@ -830,10 +860,10 @@ $("merge").addEventListener("click", async () => {
 
             $("progress").value = 100;
 
+            const size = (xhr.response.size / 1048576).toFixed(2);
             message(
-                `Hotovo! ${filename}.${format}\n` +
-                `Veľkosť: ${(xhr.response.size / 1048576)
-                    .toFixed(2)} MiB`,
+                () => localize(`Hotovo! ${filename}.${format}\nVeľkosť: ${size} MiB`,
+                               `Done! ${filename}.${format}\nSize: ${size} MiB`),
                 "success"
             );
 
@@ -885,7 +915,48 @@ async function health() {
     }
 }
 
-render();
+function showVerification() {
+    $("verificationStatus").textContent = verification ? "" : translate(
+        $("retryVerification").hidden ? "Čakám na overenie Cloudflare…" :
+        "Overenie sa nepodarilo. Skontrolujte pripojenie a skúste to znova.");
+}
+
+let customName = false;
+$("filename").addEventListener("input", () => { customName = true; });
+
+function displayLanguage() {
+    document.documentElement.lang = language;
+    document.querySelectorAll("[data-en]").forEach(node => {
+        node.dataset.sk ??= node.textContent.trim();
+        node.textContent = localize(node.dataset.sk, node.dataset.en);
+    });
+    document.querySelectorAll("[data-lang]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.lang === language));
+    });
+    if (!customName) $("filename").value = localize("Moja kompilácia", "My mix");
+    if (!$("health").textContent.includes("●")) {
+        $("health").textContent = localize("Overujem server…", "Checking server…");
+    }
+    showMessage();
+    showVerification();
+    render();
+}
+
+document.querySelectorAll("[data-lang]").forEach(button => {
+    button.addEventListener("click", () => {
+        if (language === button.dataset.lang) return;
+        language = button.dataset.lang;
+        try { localStorage.setItem("studio.language", language); } catch {}
+        displayLanguage();
+        if (widgetId !== undefined && !busy) {
+            window.turnstile.remove(widgetId);
+            widgetId = undefined;
+            resetVerification();
+            window.startVerification();
+        }
+    });
+});
+displayLanguage();
 if (secure) loadVerification();
 health();
 setInterval(health, 30000);
