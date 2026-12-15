@@ -6,7 +6,9 @@
 
 Combine multiple tracks into one MP3, WAV or FLAC file. Preview and reorder tracks before merging them.
 
-[![Audio Studio with three sample tracks](images/studio-en.png)](https://studio.ibasterisk.eu/)
+![🎵 iBasterisk Audio Studio](images/preview.jpg)
+
+*The screenshot shows Studio with a 750 MiB limit. The version in this repository supports 500 MiB.*
 
 Select **SK** or **EN** in the header. Your browser remembers the language. Switching languages keeps your tracks, their order and your custom file name.
 

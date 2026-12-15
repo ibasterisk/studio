@@ -6,7 +6,9 @@
 
 Spojte viac skladieb do jedného súboru MP3, WAV alebo FLAC. Pred spojením si môžete skladby vypočuť a zmeniť ich poradie.
 
-[![Audio Studio s tromi ukážkovými skladbami](images/studio-sk.png)](https://studio.ibasterisk.eu/)
+![🎵 iBasterisk Audio Studio](images/preview.jpg)
+
+*Na snímke je Studio s limitom 750 MiB. Verzia v tomto repozitári podporuje 500 MiB.*
 
 V hlavičke si vyberte **SK** alebo **EN**. Prehliadač si jazyk zapamätá. Pri prepnutí zostanú vybrané skladby, ich poradie a vlastný názov súboru zachované.
 
