@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport"
       content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#080f1c">
 <title>iBasterisk Audio Studio</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png">
 
@@ -210,6 +212,10 @@ fieldset {
     margin-bottom: 20px;
     font-size: 13px;
 }
+#install {
+    margin-bottom: 20px;
+    color: var(--accent);
+}
 footer {
     color: var(--muted);
     text-align: center;
@@ -248,6 +254,13 @@ footer {
 
     <div class="status" id="health">Overujem server...</div>
 </header>
+
+<button type="button" id="install" hidden>
+    Nainštalovať Studio
+</button>
+<p id="installHelp" class="muted" role="status" hidden>
+    Skúste v ponuke prehliadača možnosť Pridať na plochu.
+</p>
 
 <div class="notice" id="securityNotice" hidden>
     Nezabezpečené HTTP spojenie. Nahrávanie je povolené
@@ -369,6 +382,35 @@ footer {
 "use strict";
 
 const $ = id => document.getElementById(id);
+
+let installPrompt = null;
+const installButton = $("install");
+
+window.addEventListener("beforeinstallprompt", event => {
+    if (window.matchMedia("(display-mode: standalone)").matches) return;
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+    $("installHelp").hidden = true;
+});
+
+installButton.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    const prompt = installPrompt;
+    installPrompt = null;
+    installButton.hidden = true;
+    try {
+        await prompt.prompt();
+    } catch {
+        $("installHelp").hidden = false;
+    }
+});
+
+window.addEventListener("appinstalled", () => {
+    installPrompt = null;
+    installButton.hidden = true;
+    $("installHelp").hidden = true;
+});
 
 const files = [];
 const allowed = /\.(mp3|wav|flac|aac|ogg|m4a)$/i;

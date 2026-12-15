@@ -9,3 +9,7 @@ Webová aplikácia na spájanie skladieb do MP3, WAV alebo FLAC.
 3. Spustite `docker compose up -d --build` a otvorte http://127.0.0.1:3110.
 
 Pre vzdialený prístup nastavte STUDIO_BIND_IP a použite HTTPS reverzný proxy server. Token zadávajte iba cez HTTPS alebo na localhost.
+
+## Inštalácia v Chrome na Androide
+
+Otvorte Studio cez HTTPS. Keď Chrome ponúkne inštaláciu, klepnite na **Nainštalovať Studio** a potvrďte ju. Môžete použiť aj ponuku ⋮ → Pridať na plochu → Inštalovať. Aplikácia sa otvorí v samostatnom okne. Spracovanie zvuku vyžaduje pripojenie k serveru.

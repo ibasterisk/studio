@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "iBasterisk Audio Studio",
+  "short_name": "Studio",
+  "lang": "sk",
+  "description": "Spájanie skladieb do MP3, WAV alebo FLAC.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080f1c",
+  "theme_color": "#080f1c",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

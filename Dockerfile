@@ -18,7 +18,7 @@ COPY app.py .
 COPY audio_engine.py test_audio_engine.py .
 COPY test_api.py .
 COPY studio.html .
-COPY static/favicon.png ./static/favicon.png
+COPY static/ ./static/
 
 USER 10001:10001
 
