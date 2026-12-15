@@ -362,7 +362,7 @@ footer {
 <section class="panel" style="margin-top:20px">
     <h2>04 · Stav spracovania</h2>
 
-    <progress id="progress" max="100" value="0"></progress>
+    <progress id="progress" hidden max="100" value="0"></progress>
 
     <div id="message" role="status" aria-live="polite">
         Pripravené na spracovanie.
@@ -429,6 +429,7 @@ let previewFile = null;
 $("securityNotice").hidden = secure;
 
 function message(text, type = "") {
+    $("progress").hidden = type === "error" || (!busy && type !== "success");
     $("message").textContent = text;
     $("message").className = type;
 }
@@ -617,6 +618,8 @@ function render() {
                 if (previewFile === file) stopPreview();
                 files.splice(index, 1);
                 render();
+                message(files.length < 2 ? "Vyberte aspoň dve skladby." :
+                    "Zoznam upravený. Spájanie spustíte tlačidlom Spojiť skladby.");
             })
         );
 
@@ -769,11 +772,19 @@ $("merge").addEventListener("click", () => {
 
     xhr.upload.onload = () => {
         $("progress").removeAttribute("value");
-        message("FFmpeg spája skladby...");
+        message("Skladby odoslané. Čakám na výsledok zo servera…");
     };
 
     xhr.onload = async () => {
         try {
+            if (xhr.status === 413) {
+                const size = (totalBytes() / 1048576).toFixed(2);
+                throw new Error(
+                    "Spájanie sa nespustilo. Server odmietol nahrávanie pre veľkosť údajov (" +
+                    size + " MiB skladieb). Zoznam zostal zachovaný. " +
+                    "Skúste menej skladieb alebo požiadajte správcu o kontrolu limitu nahrávania."
+                );
+            }
             if (xhr.status !== 200) {
                 let reason = `HTTP ${xhr.status}`;
 
@@ -827,7 +838,11 @@ $("merge").addEventListener("click", () => {
     xhr.ontimeout = () => failed("Časový limit vypršal.");
     xhr.onabort = () => failed("Požiadavka bola prerušená.");
 
-    xhr.send(form);
+    try {
+        xhr.send(form);
+    } catch {
+        failed("Nahrávanie sa nespustilo. Skúste to znova.");
+    }
 });
 
 async function health() {
