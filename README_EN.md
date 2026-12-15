@@ -12,6 +12,44 @@ Combine multiple tracks into one MP3, WAV or FLAC file. Preview and reorder trac
 
 Select **SK** or **EN** in the header. Your browser remembers the language. Switching languages keeps your tracks, their order and your custom file name.
 
+## 🐳 Install on your own server
+
+On Linux, you need Git, Docker with `docker compose`, Bash, Python 3, curl and sudo access. Prepare DNS, an HTTPS reverse proxy and a Cloudflare Turnstile widget for your domain.
+
+### 1. Download Studio
+
+Cloning this public repository requires no token. These commands are for a fresh installation. Keep your existing `.env` when upgrading.
+
+```bash
+git clone https://github.com/ibasterisk/studio.git
+cd studio
+cp -n .env.example .env
+```
+
+### 2. Configure your domain and Turnstile
+
+- Allow your hostname, for example `studio.example.com`, in the Turnstile widget.
+- In `.env`, set `TURNSTILE_HOSTNAME=studio.example.com` using your own hostname without `https://` or a path. If your proxy runs directly on the same host, keep `STUDIO_BIND_IP=127.0.0.1` and forward requests to `http://127.0.0.1:3110`.
+- In `studio.html`, replace the value of `sitekey:` with your widget’s public **Site Key**. Enter the matching **Secret Key** only at the script’s hidden prompt. Keep it out of HTML and Git.
+
+### 3. Start Studio
+
+The first command creates the container user’s working directory. The script saves the secret in `.env`, builds and starts the service and tests rejection of an unverified request.
+
+```bash
+sudo install -d -m 700 -o 10001 -g 10001 .audio-work
+bash setup-turnstile.sh
+```
+
+### 4. Verify startup on the server
+
+```bash
+sudo docker compose ps
+curl -fsS http://127.0.0.1:3110/health
+```
+
+With the default bind address, expect `healthy` and a response of `{"status":"healthy"}`. Then open your HTTPS site and merge two short tracks to verify Turnstile and the download. To troubleshoot, run `sudo docker compose logs --tail=50 audio-studio`.
+
 ## How to merge tracks
 
 1. Choose 2 to 50 MP3, WAV, FLAC, AAC, OGG or M4A files, up to 500 MiB in total.
@@ -30,14 +68,3 @@ Open [Studio](https://studio.ibasterisk.eu/) and tap **Nainštalovať Studio** w
 ## 🛠️ For administrators
 
 The container is limited to 2 GiB RAM and processes one job at a time. The server verifies Turnstile before upload and issues a single-use grant valid for 60 minutes. Set `client_max_body_size 501m;` and `proxy_read_timeout 1500s;` in the Nginx server block. One MiB is reserved for form data. Check any upstream proxy limits too. A two-hour WAV download can reach about 1.2 GiB.
-
-### Deploy with Turnstile
-
-Allow `studio.ibasterisk.eu` in Cloudflare Turnstile. For another domain, set `TURNSTILE_HOSTNAME` in `.env` and update the public `sitekey` in `studio.html`. For a new installation, copy `.env.example` to `.env`, configure `STUDIO_BIND_IP` and set up HTTPS. Preserve any existing `.env` file.
-
-The script privately prompts for the same widget’s **Secret Key**, saves it in the local `.env`, deploys the container and checks that requests without proof are rejected. Keep the secret private.
-
-```bash
-sudo install -d -m 700 -o 10001 -g 10001 .audio-work
-bash setup-turnstile.sh
-```
