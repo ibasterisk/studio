@@ -233,7 +233,8 @@ footer {
 .tools, .languages { display: flex; align-items: center; }
 .tools { margin-left: auto; gap: 18px; flex-shrink: 0; }
 .languages { padding: 3px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
-.languages button { padding: 9px 13px; font-weight: 700; font-size: 13px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); }
+.languages img { border-radius: 3px; }
+.languages button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; font-weight: 700; font-size: 13px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); }
 .languages button[aria-pressed="true"] { color: #04131d; background: linear-gradient(100deg,#38bdf8,#2dd4bf); }
 .languages button:focus-visible { outline: 2px solid white; }
 @media (max-width: 780px) {
@@ -270,8 +271,8 @@ footer {
     <div class="tools">
         <div class="status" id="health">Overujem server…</div>
         <div class="languages" role="group" aria-label="Jazyk / Language">
-            <button type="button" lang="sk" data-lang="sk" aria-label="Slovenčina" aria-pressed="true">SK</button>
-            <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="false">EN</button>
+            <button type="button" lang="sk" data-lang="sk" aria-label="Slovenčina" aria-pressed="true"><img src="/static/flags/sk.png" width="24" height="16" alt="">SK</button>
+            <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="false"><img src="/static/flags/en.png" width="24" height="16" alt="">EN</button>
         </div>
     </div>
 </header>
